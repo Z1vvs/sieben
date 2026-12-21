@@ -1,0 +1,83 @@
+diff --git a/node_modules/discord-voip/dist/index.js b/node_modules/discord-voip/dist/index.js
+index 20891e1..e10147d 100644
+--- a/node_modules/discord-voip/dist/index.js
++++ b/node_modules/discord-voip/dist/index.js
+@@ -859,8 +859,22 @@ var _DAVESession = class _DAVESession extends import_node_events2.EventEmitter {
+       );
+       return false;
+     }
++
++    if (transitionId !== 0 && this.session) {
++      const nativeExecuted = this.session.executeTransition(transitionId);
++
++      if (!nativeExecuted) {
++        this.emit(
++          "debug",
++          `Native DAVE transition ${transitionId} could not be executed`
++        );
++        return false;
++      }
++    }
++
+     const oldVersion = this.protocolVersion;
+     this.protocolVersion = this.pendingTransitions.get(transitionId);
++
+     if (oldVersion !== this.protocolVersion && this.protocolVersion === 0) {
+       this.downgraded = true;
+       this.emit("debug", "Session downgraded");
+@@ -932,7 +946,12 @@ var _DAVESession = class _DAVESession extends import_node_events2.EventEmitter {
+     if (!this.session) throw new Error("No session available");
+     const transitionId = payload.readUInt16BE(0);
+     try {
+-      this.session.processCommit(payload.subarray(2));
++      const shouldPrepare = this.session.processCommit(payload.subarray(2));
++
++      if (shouldPrepare) {
++        this.session.prepareTransition(transitionId, this.protocolVersion);
++      }
++
+       if (transitionId === 0) {
+         this.reinitializing = false;
+         this.lastTransitionId = transitionId;
+@@ -961,26 +980,40 @@ var _DAVESession = class _DAVESession extends import_node_events2.EventEmitter {
+    */
+   processWelcome(payload) {
+     if (!this.session) throw new Error("No session available");
++
+     const transitionId = payload.readUInt16BE(0);
++
+     try {
+       this.session.processWelcome(payload.subarray(2));
++      this.session.prepareTransition(
++        transitionId,
++        this.protocolVersion
++      );
+       if (transitionId === 0) {
+         this.reinitializing = false;
+         this.lastTransitionId = transitionId;
+       } else {
+-        this.pendingTransitions.set(transitionId, this.protocolVersion);
++        this.pendingTransitions.set(
++          transitionId,
++          this.protocolVersion
++        );
+       }
++
+       this.emit(
+         "debug",
+         `MLS welcome processed (transition id: ${transitionId})`
+       );
++
+       return { transitionId, success: true };
++
+     } catch (error) {
+       this.emit(
+         "debug",
+         `MLS welcome errored from transition ${transitionId}: ${error}`
+       );
++
+       this.recoverFromInvalidTransition(transitionId);
++
+       return { transitionId, success: false };
+     }
+   }

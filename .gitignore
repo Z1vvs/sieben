@@ -1,0 +1,4 @@
+.env
+bakup/
+res/
+node_modules/

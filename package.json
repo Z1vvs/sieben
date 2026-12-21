@@ -1,0 +1,30 @@
+{
+  "name": "discordmusicbot",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "postinstall": "patch-package"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@discord-player/extractor": "^7.2.0",
+    "@discordjs/opus": "^0.11.0",
+    "@snazzah/davey": "^0.2.0",
+    "discord-player": "^7.2.0",
+    "discord-player-youtubedlp": "^1.2.4",
+    "discord.js": "^14.28.0",
+    "dotenv": "^18.0.9",
+    "ffmpeg-static": "^5.3.0",
+    "opusscript": "^0.1.1",
+    "sodium-native": "^5.2.0",
+    "ytdlp-nodejs": "^3.4.5"
+  },
+  "devDependencies": {
+    "patch-package": "^8.0.1"
+  }
+}
